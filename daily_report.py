@@ -92,9 +92,9 @@ SMTP_CONFIG = {
     "to": os.environ.get("EMAIL_TO", "917001675@qq.com"),
 }
 
-REPORTS_DIR = os.environ.get("REPORTS_DIR", "/workspace/reports")
-LOGS_DIR = os.environ.get("LOGS_DIR", "/workspace/logs")
-ARTIFACT_DIR = os.environ.get("ARTIFACT_DIR", "/tmp/artifact")
+REPORTS_DIR = os.environ.get("REPORTS_DIR", os.path.join(os.getcwd(), "reports"))
+LOGS_DIR = os.environ.get("LOGS_DIR", os.path.join(os.getcwd(), "logs"))
+ARTIFACT_DIR = os.environ.get("ARTIFACT_DIR", os.path.join(os.getcwd(), "artifact"))
 
 MARKETING_KEYWORDS = [
     "广告", "促销", "优惠券", "限时抢购", "团购", "秒杀",
