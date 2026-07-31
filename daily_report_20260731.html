@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日公众号文章精选报告 | 2026年7月31日</title>
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --card-bg: #ffffff;
+    --text: #2c2c2c;
+    --muted: #6b6b6b;
+    --accent1: #c84c3d;
+    --accent2: #2d7d9a;
+    --accent3: #8b5e3c;
+    --border: #e8e4df;
+    --tag-bg: #f0ebe4;
+    --highlight: #fff8e7;
+    --gradient-header: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  .header {
+    background: var(--gradient-header);
+    color: white;
+    padding: 60px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(255,255,255,0.05) 0%, transparent 50%);
+  }
+
+  .header h1 {
+    font-size: 2.4em;
+    font-weight: 800;
+    letter-spacing: 2px;
+    position: relative;
+    margin-bottom: 10px;
+  }
+
+  .header .date {
+    font-size: 1.1em;
+    opacity: 0.8;
+    position: relative;
+  }
+
+  .header .subtitle {
+    font-size: 0.95em;
+    opacity: 0.6;
+    margin-top: 8px;
+    position: relative;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+  }
+
+  .overview {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 30px 35px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    border: 1px solid var(--border);
+  }
+
+  .overview h2 {
+    font-size: 1.3em;
+    margin-bottom: 18px;
+    color: #1a1a2e;
+    border-left: 4px solid var(--accent1);
+    padding-left: 12px;
+  }
+
+  .overview-stats {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    flex: 1;
+    min-width: 130px;
+    text-align: center;
+    padding: 16px 10px;
+    background: #fafaf8;
+    border-radius: 10px;
+  }
+
+  .stat-card .num {
+    font-size: 2em;
+    font-weight: 700;
+    color: var(--accent1);
+  }
+
+  .stat-card .label {
+    font-size: 0.85em;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .source-section {
+    margin-bottom: 35px;
+  }
+
+  .source-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .source-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .source-dot.yicai { background: var(--accent1); }
+  .source-dot.jianzhu { background: var(--accent2); }
+  .source-dot.jiemian { background: var(--accent3); }
+
+  .source-header h2 {
+    font-size: 1.3em;
+    font-weight: 700;
+  }
+
+  .source-header .badge {
+    font-size: 0.75em;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-weight: 500;
+    color: white;
+  }
+
+  .badge.yicai { background: var(--accent1); }
+  .badge.jianzhu { background: var(--accent2); }
+  .badge.jiemian { background: var(--accent3); }
+
+  .article-card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.03);
+    border: 1px solid var(--border);
+    transition: box-shadow 0.2s;
+  }
+
+  .article-card:hover {
+    box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+  }
+
+  .article-card h3 {
+    font-size: 1.1em;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #1a1a2e;
+    line-height: 1.5;
+  }
+
+  .article-card .meta {
+    font-size: 0.82em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .article-card .meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .article-card .summary {
+    font-size: 0.93em;
+    color: #444;
+    line-height: 1.75;
+    margin-bottom: 12px;
+  }
+
+  .article-card .key-points {
+    background: var(--highlight);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-top: 12px;
+  }
+
+  .article-card .key-points .kp-title {
+    font-size: 0.8em;
+    font-weight: 700;
+    color: var(--accent1);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .article-card .key-points ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .article-card .key-points ul li {
+    font-size: 0.88em;
+    color: #555;
+    padding: 3px 0;
+    padding-left: 16px;
+    position: relative;
+  }
+
+  .article-card .key-points ul li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--accent1);
+    font-size: 0.7em;
+    top: 6px;
+  }
+
+  .article-card .link {
+    display: inline-block;
+    font-size: 0.82em;
+    color: var(--accent2);
+    text-decoration: none;
+    margin-top: 8px;
+    font-weight: 500;
+  }
+
+  .article-card .link:hover {
+    text-decoration: underline;
+  }
+
+  .filtered-notice {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 0.85em;
+    color: #856404;
+  }
+
+  .empty-notice {
+    text-align: center;
+    padding: 30px;
+    color: var(--muted);
+    font-size: 0.95em;
+  }
+
+  .footer {
+    text-align: center;
+    padding: 30px;
+    color: var(--muted);
+    font-size: 0.82em;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+
+  .toc {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 20px 28px;
+    margin-bottom: 25px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.03);
+    border: 1px solid var(--border);
+  }
+
+  .toc h3 {
+    font-size: 0.9em;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .toc ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .toc ul li a {
+    font-size: 0.88em;
+    color: var(--accent2);
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #f0f5f8;
+  }
+
+  .toc ul li a:hover {
+    background: #dce8f0;
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.72em;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--tag-bg);
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  @media (max-width: 600px) {
+    .header { padding: 40px 20px; }
+    .header h1 { font-size: 1.6em; }
+    .container { padding: 20px 12px 40px; }
+    .article-card { padding: 16px; }
+    .overview-stats { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📋 每日公众号文章精选报告</h1>
+  <div class="date">2026年7月31日 · 星期五</div>
+  <div class="subtitle">第一财经 · 建筑师的非建筑 · 界面新闻 | AI 智能摘要</div>
+</div>
+
+<div class="container">
+
+  <!-- 概览 -->
+  <div class="overview">
+    <h2>📊 今日概览</h2>
+    <div class="overview-stats">
+      <div class="stat-card">
+        <div class="num">3</div>
+        <div class="label">监控公众号</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">9</div>
+        <div class="label">精选文章</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">5</div>
+        <div class="label">核心主题</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">2</div>
+        <div class="label">已过滤营销文</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 目录 -->
+  <div class="toc">
+    <h3>📑 快速导航</h3>
+    <ul>
+      <li><a href="#yicai">第一财经（4篇）</a></li>
+      <li><a href="#jianzhu">建筑师的非建筑（2篇）</a></li>
+      <li><a href="#jiemian">界面新闻（3篇）</a></li>
+    </ul>
+  </div>
+
+  <!-- ==================== 第一财经 ==================== -->
+  <div class="source-section" id="yicai">
+    <div class="source-header">
+      <div class="source-dot yicai"></div>
+      <h2>第一财经</h2>
+      <span class="badge yicai">财经深度</span>
+    </div>
+
+    <div class="article-card">
+      <h3>🏭 7月制造业PMI季节性回落至49.2%，文旅行业景气回升</h3>
+      <div class="meta">
+        <span>📅 7月31日</span>
+        <span>✍️ 祝嫣然</span>
+        <span class="tag">宏观经济</span>
+        <span class="tag">PMI</span>
+      </div>
+      <div class="summary">
+        受高温多雨、台风等季节性因素及前期高基数影响，7月制造业PMI降至49.2%，重回荣枯线下方。但高技术制造业PMI高达53.3%，明显高于制造业总体。暑期消费带动下，航空运输、住宿、文体娱乐等文旅行业景气明显回升。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>新订单指数48.5%，下降2.7个百分点，内外需求均放缓</li>
+          <li>消费品制造业需求降势突出，新订单指数下降超6个百分点</li>
+          <li>政治局会议强调"加大逆周期调节力度，加力扩大内需"</li>
+          <li>预计8月随极端天气消退和政策落实，制造业有趋稳回升基础</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="article-card">
+      <h3>💰 政治局会议货币政策新提法：财政金融协同促内需</h3>
+      <div class="meta">
+        <span>📅 7月30日</span>
+        <span class="tag">政策解读</span>
+        <span class="tag">货币政策</span>
+        <span class="tag">政治局会议</span>
+      </div>
+      <div class="summary">
+        7月30日政治局会议提出"综合运用并适时调整货币政策工具，优化实施财政金融协同促内需政策"。相较于此前"增强前瞻性灵活性针对性"的表态，新提法标志着政策从"准备"转向"运用"。多位首席经济学家预计三季度有望降准降息。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>货币政策适度宽松总基调不变，但更强调"运用"和"调整"</li>
+          <li>"财政金融协同促内需"为新提法，预计出现"财政贴息+央行再贷款"组合工具</li>
+          <li>招联董希淼：三季度有望实施降准降息</li>
+          <li>东方金诚王青：结构性货币政策工具将降息、增量、扩围</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="article-card">
+      <h3>🎓 中国最高薪本科专业易主：微电子科学与工程以7814元登顶</h3>
+      <div class="meta">
+        <span>📅 7月31日</span>
+        <span>✍️ 林靖</span>
+        <span class="tag">教育</span>
+        <span class="tag">就业</span>
+        <span class="tag">硬科技</span>
+      </div>
+      <div class="summary">
+        麦可思《2026年中国本科生就业报告》显示，微电子科学与工程以月薪7814元成为本科最高薪专业，取代信息安全登顶。电子科学与技术、自动化分列二三位。上升最快的专业集中在电子信息、自动化、机械等领域，与集成电路、高端装备、智能制造密切相关。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>微电子从2017届第11位一路升至第1位，用时8年</li>
+          <li>机械工程从第39位升至第7位，车辆工程从第45位升至第12位</li>
+          <li>土木、计算机类专业报考热度下降</li>
+          <li>多所高校密集成立人工智能、集成电路、空天信息等新学院</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="article-card">
+      <h3>🦠 新冠仍在"中流行"水平：门急诊每5人有1人阳性</h3>
+      <div class="meta">
+        <span>📅 7月31日</span>
+        <span>✍️ 林志吟</span>
+        <span class="tag">公共卫生</span>
+        <span class="tag">疫情</span>
+      </div>
+      <div class="summary">
+        中国疾控最新数据显示，第30周（7.20-7.26）全国哨点医院门急诊流感样病例中新冠阳性率达20.3%，环比提升4个百分点。中国疾控表示仍属周期性波动，强度与前两年相当，疾病严重程度未发生变化，主要流行株仍为NB.1.8.1变异株。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>南方省份阳性率显著高于北方，15-59岁病例组最高</li>
+          <li>先声药业先诺欣全平台访客周环比增长53.3%，生产线已满产</li>
+          <li>中国疾控：未发现重大公共卫生风险的变异株</li>
+          <li>建议公众科学佩戴口罩、保持良好卫生习惯、主动接种疫苗</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 建筑师的非建筑 ==================== -->
+  <div class="source-section" id="jianzhu">
+    <div class="source-header">
+      <div class="source-dot jianzhu"></div>
+      <h2>建筑师的非建筑</h2>
+      <span class="badge jianzhu">建筑·设计</span>
+    </div>
+
+    <div class="filtered-notice">
+      ⚠️ 该公众号7月28日-31日期间未发布新文章。以下为最近两期内容（7月22日、7月27日）。
+    </div>
+
+    <div class="article-card">
+      <h3>🕷️ 纽约地铁"悬空"时代广场？蜘蛛侠4的CGI虚拟营销太炸了</h3>
+      <div class="meta">
+        <span>📅 7月27日</span>
+        <span>📎 转载自 日本设计小站</span>
+        <span class="tag">设计</span>
+        <span class="tag">CGI</span>
+        <span class="tag">电影营销</span>
+      </div>
+      <div class="summary">
+        新加坡设计工作室WHY CGI为《蜘蛛侠4：崭新之日》打造了一场震撼的虚拟营销：两节地铁车厢被巨大蛛网悬吊在时代广场上空。这些画面全部由CGI和AI渲染生成，并非真实场景，却在社交媒体引发病毒式传播。网友感叹"打卡完直接落泪"——因为现场什么也没有。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>WHY CGI工作室以超现实CGI短片闻名，擅长虚拟场景营销</li>
+          <li>利用AI渲染技术创造"以假乱真"的城市奇观</li>
+          <li>展示了虚拟内容营销在电影宣发中的巨大潜力</li>
+          <li>也引发关于"虚假打卡"和数字欺骗的讨论</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="article-card">
+      <h3>🏯 成都彭州龙兴寺水街："泡在水里"的建筑，拿奖到手软却被吐槽蚊虫窝</h3>
+      <div class="meta">
+        <span>📅 7月22日</span>
+        <span>📎 转载自 日本设计小站</span>
+        <span class="tag">建筑设计</span>
+        <span class="tag">城市更新</span>
+        <span class="tag">获奖作品</span>
+      </div>
+      <div class="summary">
+        由BIAD-ASA筑景工作室设计的成都彭州龙兴寺水街，将川西民居风格与现代商业融合，引入1.5公里活水主水系，建筑群仿佛"浮在水面上"。该项目去年获Architizer A+Awards大众评选奖（"建筑界奥斯卡"）。但大量浅水+植被的设计也引发"夏天蚊子比游客多"的争议。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>从人民渠引活水形成1.5公里水系，核心区最宽达40米</li>
+          <li>屋顶设计1.5公里空中步道，可远眺龙兴寺81米古塔</li>
+          <li>青瓦白墙与大面积玻璃幕墙、金属构件形成传统与现代的冲突感</li>
+          <li>俯瞰视角惊艳但地面体验"悬浮感"不足，蚊虫问题成最大槽点</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 界面新闻 ==================== -->
+  <div class="source-section" id="jiemian">
+    <div class="source-header">
+      <div class="source-dot jiemian"></div>
+      <h2>界面新闻</h2>
+      <span class="badge jiemian">深度报道</span>
+    </div>
+
+    <div class="article-card">
+      <h3>📉 7个月9次熔断！韩国股市"七月风暴"全记录</h3>
+      <div class="meta">
+        <span>📅 7月31日</span>
+        <span>✍️ 李科峰</span>
+        <span class="tag">国际金融</span>
+        <span class="tag">韩国股市</span>
+        <span class="tag">深度报道</span>
+      </div>
+      <div class="summary">
+        韩国股市7月经历历史性暴跌，单月触发4次熔断，今年累计9次（此前25年仅5次）。KOSPI从6月历史高点9385点暴跌超33%，市值蒸发超2116万亿韩元。三星电子、SK海力士两大权重股成重灾区，120万杠杆散户触发保证金追缴。7月31日虽单日暴涨16%，但风暴远未结束。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>三星+SK海力士占KOSPI权重超50%，两家公司二季度财报均创历史最佳但低于市场预期</li>
+          <li>韩国人均持有2个以上股票账户，散户交易占比64%全球最高</li>
+          <li>杠杆融资余额一度达38万亿韩元历史高位，32-36万个账户被强制平仓</li>
+          <li>韩国政府紧急将保证金从1000万提高到3000万韩元，禁止新杠杆产品上市</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="article-card">
+      <h3>🤖 7月美股豪赌AI：科技巨头全年资本开支逼近8000亿美元</h3>
+      <div class="meta">
+        <span>📅 7月31日</span>
+        <span>✍️ 宋佳楠</span>
+        <span class="tag">科技</span>
+        <span class="tag">AI投资</span>
+        <span class="tag">美股</span>
+      </div>
+      <div class="summary">
+        亚马逊上调全年资本开支至2200亿美元，Alphabet至1950-2050亿，Meta至1300-1450亿，微软维持1900亿。科技七巨头单月集中披露的AI资本开支计划接近8000亿美元。亚马逊CEO贾西判断算力供需失衡将延续至2028年。贝莱德认为市场对AI投资"反应过度"。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>微软单日暴涨15.51%创2008年以来最大涨幅，付费Copilot用户高速增长</li>
+          <li>Meta自由现金流同比暴跌91%，全部AI投入只能靠广告变现消化</li>
+          <li>AWS云业务营收422亿美元同比增37%，AI业务年营收突破250亿美元</li>
+          <li>贝莱德维持美股超配，建议关注芯片及电力等AI瓶颈领域</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="article-card">
+      <h3>🏔️ 始祖鸟之后，瑞士猛犸象也被中国资本收购</h3>
+      <div class="meta">
+        <span>📅 7月31日</span>
+        <span>✍️ 陈小同</span>
+        <span class="tag">消费</span>
+        <span class="tag">并购</span>
+        <span class="tag">户外品牌</span>
+      </div>
+      <div class="summary">
+        CPE源峰正式签署协议收购瑞士高端户外品牌猛犸象（Mammut），交易估值此前传闻超5亿欧元。这是继安踏收购始祖鸟母公司亚玛芬之后，又一个全球顶级户外品牌被中国资本收入囊中。CPE源峰管理规模超千亿，今年2月还收购了汉堡王中国。
+      </div>
+      <div class="key-points">
+        <div class="kp-title">核心要点</div>
+        <ul>
+          <li>猛犸象创立于1862年，与始祖鸟、攀山鼠并称"一鸟二象三鼠"</li>
+          <li>CPE源峰将在守护品牌基因的前提下助力亚洲和中国市场增长</li>
+          <li>此前CPE源峰已投资蜜雪冰城、泡泡玛特、老铺黄金等消费品牌</li>
+          <li>中国资本持续收割全球高端户外品牌，消费升级与全球化双轮驱动</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 今日主题提炼 -->
+  <div class="overview" style="margin-top: 10px;">
+    <h2>🔍 今日五大核心主题</h2>
+    <table style="width:100%; border-collapse:collapse; font-size:0.9em;">
+      <thead>
+        <tr style="border-bottom:2px solid var(--border);">
+          <th style="text-align:left; padding:10px 8px; color:var(--accent1);">#</th>
+          <th style="text-align:left; padding:10px 8px;">主题</th>
+          <th style="text-align:left; padding:10px 8px;">涉及文章</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:10px 8px; font-weight:700; color:var(--accent1);">1</td>
+          <td style="padding:10px 8px;"><strong>经济下行压力加大，政策发力窗口开启</strong><br><span style="font-size:0.85em; color:var(--muted);">7月PMI回落至收缩区间，政治局会议定调"加大逆周期调节"，三季度降准降息预期升温</span></td>
+          <td style="padding:10px 8px; font-size:0.82em; color:var(--muted);">第一财经 ×2<br>界面新闻 ×1</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:10px 8px; font-weight:700; color:var(--accent1);">2</td>
+          <td style="padding:10px 8px;"><strong>全球AI资本开支狂潮：巨头年投入逼近8000亿美元</strong><br><span style="font-size:0.85em; color:var(--muted);">科技七巨头疯狂加码AI基建，但市场对"烧钱"模式出现分歧，Meta与亚马逊走向分化</span></td>
+          <td style="padding:10px 8px; font-size:0.82em; color:var(--muted);">界面新闻 ×1</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:10px 8px; font-weight:700; color:var(--accent1);">3</td>
+          <td style="padding:10px 8px;"><strong>韩国股市风暴：杠杆牛市的血色教训</strong><br><span style="font-size:0.85em; color:var(--muted);">7个月9次熔断，人均两个股票账户，120万杠杆账户爆仓——韩国"全民炒股"遭遇历史性清算</span></td>
+          <td style="padding:10px 8px; font-size:0.82em; color:var(--muted);">界面新闻 ×1</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:10px 8px; font-weight:700; color:var(--accent1);">4</td>
+          <td style="padding:10px 8px;"><strong>硬科技重塑就业与教育格局</strong><br><span style="font-size:0.85em; color:var(--muted);">微电子登顶最高薪专业，机械、电气分数线连年上涨，土木、计算机降温——产业变迁深刻影响人才市场</span></td>
+          <td style="padding:10px 8px; font-size:0.82em; color:var(--muted);">第一财经 ×1</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 8px; font-weight:700; color:var(--accent1);">5</td>
+          <td style="padding:10px 8px;"><strong>中国资本全球化：从户外品牌到AI基建</strong><br><span style="font-size:0.85em; color:var(--muted);">CPE源峰收购猛犸象，继安踏收购始祖鸟后再下一城；创新药出海模式升级，从"授权"走向"共建"</span></td>
+          <td style="padding:10px 8px; font-size:0.82em; color:var(--muted);">界面新闻 ×1<br>第一财经 ×1</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <p>本报告由 AI 自动生成 | 数据来源：第一财经、建筑师的非建筑、界面新闻</p>
+    <p>报告时间：2026年7月31日 14:47 CST | 已自动过滤营销推广类内容</p>
+  </div>
+
+</div>
+
+</body>
+</html>
