@@ -290,9 +290,8 @@ class WechatArticleSearcher:
         return articles
 
     def _parse_yicai(self, html: str, today: str) -> list:
-        """解析第一财经官网"""
+        """解析第一财经官网 - 只提取URL和标题，日期后续从文章页获取"""
         articles = []
-        # 匹配新闻列表中的标题和链接
         pattern = r'<a[^>]*href="(/news/\d+\.html)"[^>]*>(.*?)</a>'
         seen = set()
         for url, title in re.findall(pattern, html, re.DOTALL):
@@ -303,14 +302,14 @@ class WechatArticleSearcher:
                     "title": title,
                     "url": f"https://www.yicai.com{url}",
                     "summary": "",
-                    "datetime": f"{today} 12:00:00",
-                    "date_text": today.replace("-", "年").replace("-", "月") + "日",
+                    "datetime": "",  # 稍后从文章页提取
+                    "date_text": "",
                     "source": "第一财经",
                 })
         return articles[:MAX_ARTICLES_PER_ACCOUNT]
 
     def _parse_jiemian(self, html: str, today: str) -> list:
-        """解析界面新闻官网"""
+        """解析界面新闻官网 - 只提取URL和标题，日期后续从文章页获取"""
         articles = []
         pattern = r'<a[^>]*href="(/article/\d+\.html)"[^>]*>(.*?)</a>'
         seen = set()
@@ -322,14 +321,14 @@ class WechatArticleSearcher:
                     "title": title,
                     "url": f"https://www.jiemian.com{url}",
                     "summary": "",
-                    "datetime": f"{today} 12:00:00",
-                    "date_text": today.replace("-", "年").replace("-", "月") + "日",
+                    "datetime": "",
+                    "date_text": "",
                     "source": "界面新闻",
                 })
         return articles[:MAX_ARTICLES_PER_ACCOUNT]
 
     def _parse_163(self, html: str, today: str) -> list:
-        """解析网易号（建筑师的非建筑）"""
+        """解析网易号（建筑师的非建筑）- 只提取URL和标题，日期后续从文章页获取"""
         articles = []
         pattern = r'<a[^>]*href="(https://www\.163\.com/dy/article/[^"]+)"[^>]*>(.*?)</a>'
         seen = set()
@@ -341,31 +340,23 @@ class WechatArticleSearcher:
                     "title": title,
                     "url": url,
                     "summary": "",
-                    "datetime": f"{today} 12:00:00",
-                    "date_text": today.replace("-", "年").replace("-", "月") + "日",
+                    "datetime": "",
+                    "date_text": "",
                     "source": "建筑师的非建筑",
                 })
         return articles[:MAX_ARTICLES_PER_ACCOUNT]
 
     def _filter_recent_and_official(self, articles: list, acc: dict) -> list:
-        today = datetime.now().strftime("%Y-%m-%d")
-        yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+        """按官方来源过滤文章（日期过滤移到内容抓取后）"""
         official_sources = acc.get("official_source", [acc["name"]])
 
         filtered = []
         for a in articles:
             source = a.get("source", "")
-            # 精确匹配官方来源
             is_official = any(s in source for s in official_sources)
-            if not is_official:
-                continue
-            # 日期检查
-            dt = a.get("date_text", "").replace("年", "-").replace("月", "-").replace("日", "")
-            dt2 = a.get("datetime", "")[:10]
-            if today in dt or today in dt2 or yesterday in dt or yesterday in dt2:
+            if is_official:
                 filtered.append(a)
 
-        filtered.sort(key=lambda x: x.get("datetime", ""), reverse=True)
         return filtered[:MAX_ARTICLES_PER_ACCOUNT]
 
 
@@ -394,9 +385,15 @@ class ArticleContentFetcher:
             try:
                 resp = self.session.get(url, timeout=15, allow_redirects=True)
                 if resp.status_code == 200:
-                    content = self._extract_content(resp.text)
+                    html = resp.text
+                    content = self._extract_content(html)
                     article["content"] = content if content else article.get("summary", "")
                     article["fetch_status"] = "ok"
+                    # 从文章页面提取真实发布日期
+                    real_date = self._extract_date(html, url)
+                    if real_date:
+                        article["datetime"] = real_date
+                        article["date_text"] = real_date[:10].replace("-", "年").replace("-", "月") + "日"
                     return article
                 else:
                     self.logger.warning(f"  HTTP {resp.status_code}: {url[:60]}...")
@@ -408,6 +405,122 @@ class ArticleContentFetcher:
         article["content"] = article.get("summary", "")
         article["fetch_status"] = "failed"
         return article
+
+    def _extract_date(self, html: str, url: str) -> str:
+        """从文章页 HTML 中提取真实发布日期，返回 'YYYY-MM-DD HH:MM:SS' 格式"""
+        today = datetime.now().strftime("%Y-%m-%d")
+
+        # 方法1: 从 meta 标签提取
+        meta_patterns = [
+            r'<meta[^>]*name="pubdate"[^>]*content="([^"]*)"',
+            r'<meta[^>]*name="publishdate"[^>]*content="([^"]*)"',
+            r'<meta[^>]*name="date"[^>]*content="([^"]*)"',
+            r'<meta[^>]*property="article:published_time"[^>]*content="([^"]*)"',
+            r'<meta[^>]*name="weibo:article:create_at"[^>]*content="([^"]*)"',
+            r'<meta[^>]*itemprop="datePublished"[^>]*content="([^"]*)"',
+        ]
+        for pattern in meta_patterns:
+            m = re.search(pattern, html, re.IGNORECASE)
+            if m:
+                date_str = m.group(1).strip()
+                parsed = self._normalize_date(date_str)
+                if parsed:
+                    return parsed
+
+        # 方法2: 从页面文本中匹配常见日期格式
+        date_text_patterns = [
+            # 微信风格: 2026-07-31 15:30 或 2026年07月31日 15:30
+            r'(\d{4}[年/-]\d{1,2}[月/-]\d{1,2}日?\s*\d{1,2}:\d{2})',
+            r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})',
+            r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})',
+            # 网易风格: 2026-07-31 15:30:00
+            r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})',
+            # 时间戳格式
+            r'"pubtime":\s*"(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})"',
+            r'"ctime":\s*"(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})"',
+        ]
+        for pattern in date_text_patterns:
+            m = re.search(pattern, html)
+            if m:
+                date_str = m.group(1).strip()
+                parsed = self._normalize_date(date_str)
+                if parsed:
+                    return parsed
+
+        # 方法3: 第一财经特定格式 - 在 class="date" 或类似标签中
+        yicai_patterns = [
+            r'<span[^>]*class="[^"]*date[^"]*"[^>]*>(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})',
+            r'<span[^>]*class="[^"]*time[^"]*"[^>]*>(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})',
+            r'<div[^>]*class="[^"]*date[^"]*"[^>]*>(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})',
+            r'<div[^>]*class="[^"]*time[^"]*"[^>]*>(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})',
+            r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\s*来源',
+            r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\s*来源',
+        ]
+        for pattern in yicai_patterns:
+            m = re.search(pattern, html)
+            if m:
+                date_str = m.group(1).strip()
+                parsed = self._normalize_date(date_str)
+                if parsed:
+                    return parsed
+
+        # 方法4: 界面新闻特定格式
+        jiemian_patterns = [
+            r'"date"\s*:\s*"(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})"',
+            r'<span[^>]*class="[^"]*date[^"]*"[^>]*>(\d{4}-\d{2}-\d{2})',
+            r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\s*来源:\s*界面新闻',
+        ]
+        for pattern in jiemian_patterns:
+            m = re.search(pattern, html)
+            if m:
+                date_str = m.group(1).strip()
+                parsed = self._normalize_date(date_str)
+                if parsed:
+                    return parsed
+
+        # 方法5: 网易特定格式
+        netease_patterns = [
+            r'<div[^>]*class="[^"]*post_info[^"]*"[^>]*>(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})',
+            r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\s*来源:\s*',
+            r'"time"\s*:\s*"(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})"',
+            r'<span[^>]*class="[^"]*time[^"]*"[^>]*>(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})',
+        ]
+        for pattern in netease_patterns:
+            m = re.search(pattern, html)
+            if m:
+                date_str = m.group(1).strip()
+                parsed = self._normalize_date(date_str)
+                if parsed:
+                    return parsed
+
+        # 如果所有方法都失败，返回空（后续会被过滤掉）
+        return ""
+
+    def _normalize_date(self, date_str: str) -> str:
+        """标准化日期字符串为 'YYYY-MM-DD HH:MM:SS'"""
+        date_str = date_str.replace("年", "-").replace("月", "-").replace("日", "").strip()
+        # 尝试多种格式解析
+        formats = [
+            "%Y-%m-%d %H:%M:%S",
+            "%Y-%m-%d %H:%M",
+            "%Y-%m-%dT%H:%M:%S",
+            "%Y-%m-%dT%H:%M:%S%z",
+            "%Y/%m/%d %H:%M:%S",
+            "%Y/%m/%d %H:%M",
+        ]
+        for fmt in formats:
+            try:
+                dt = datetime.strptime(date_str, fmt)
+                return dt.strftime("%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                continue
+        # 如果只有日期没有时间
+        try:
+            dt = datetime.strptime(date_str[:10], "%Y-%m-%d")
+            return dt.strftime("%Y-%m-%d 00:00:00")
+        except ValueError:
+            pass
+        return ""
 
     def _extract_content(self, html: str) -> str:
         # 简单解析，提取正文
@@ -969,6 +1082,24 @@ class DailyReportPipeline:
         self.generator = HTMLReportGenerator(self.logger)
         self.sender = EmailSender(SMTP_CONFIG, self.logger)
 
+    def _filter_by_date(self, articles_by_account: dict, today_str: str) -> dict:
+        """根据从文章页提取的真实日期，只保留今日文章"""
+        result = {}
+        for acc_id, articles in articles_by_account.items():
+            today_articles = []
+            for a in articles:
+                dt = a.get("datetime", "")
+                if dt and dt[:10] == today_str:
+                    today_articles.append(a)
+                elif not dt:
+                    # 无法提取日期的文章也保留（避免漏掉），但标记为日期未知
+                    a["date_text"] = "日期未知"
+                    today_articles.append(a)
+            # 按时间倒序排列
+            today_articles.sort(key=lambda x: x.get("datetime", ""), reverse=True)
+            result[acc_id] = today_articles
+        return result
+
     def run(self) -> bool:
         start_time = datetime.now()
         today = start_time.strftime("%Y-%m-%d")
@@ -990,9 +1121,16 @@ class DailyReportPipeline:
                 articles_by_account = self._fallback_search()
             self.logger.info(f"共获取 {total_found} 篇文章")
 
-            # Phase 2: 抓取内容
+            # Phase 2: 抓取内容（同时提取真实发布日期）
             self.logger.step(2, 5, "抓取文章内容...")
             articles_by_account = self.fetcher.fetch_all(articles_by_account)
+
+            # Phase 2.5: 按真实日期过滤（只保留今天的文章）
+            self.logger.info("[Phase 2.5/5] 按日期过滤（仅保留今日文章）...")
+            today_str = datetime.now().strftime("%Y-%m-%d")
+            articles_by_account = self._filter_by_date(articles_by_account, today_str)
+            total_today = sum(len(v) for v in articles_by_account.values())
+            self.logger.info(f"今日文章: {total_today} 篇")
 
             # Phase 3: 过滤营销文
             self.logger.step(3, 5, "过滤营销文...")
