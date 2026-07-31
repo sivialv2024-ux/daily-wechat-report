@@ -31,29 +31,44 @@ TARGET_ACCOUNTS = [
     {
         "id": "yicai",
         "name": "第一财经",
+        "wechat_id": "cbn-yicai",
         "query": "第一财经",
+        "official_source": ["第一财经", "第一财经资讯", "第一财经YiMagazine", "第一财经陆家嘴"],
         "badge": "财经深度",
         "color_class": "yicai",
         "color": "#c84c3d",
         "emoji": "🏭",
+        # 官网直接抓取
+        "website": "https://www.yicai.com/",
+        "web_article_selector": "a[href*='/news/']",
     },
     {
         "id": "jianzhu",
         "name": "建筑师的非建筑",
+        "wechat_id": "abovearch",
         "query": "建筑师的非建筑",
+        "official_source": ["建筑师的非建筑"],
         "badge": "建筑·设计",
         "color_class": "jianzhu",
         "color": "#2d7d9a",
         "emoji": "🏛️",
+        # 网易号作为替代
+        "website": "https://www.163.com/dy/media/T1447237415150.html",
+        "web_article_selector": "a[href*='/dy/article/']",
     },
     {
         "id": "jiemian",
         "name": "界面新闻",
+        "wechat_id": "wowjiemian",
         "query": "界面新闻",
+        "official_source": ["界面新闻"],
         "badge": "深度报道",
         "color_class": "jiemian",
         "color": "#8b5e3c",
         "emoji": "📰",
+        # 官网直接抓取
+        "website": "https://www.jiemian.com/",
+        "web_article_selector": "a[href*='/article/']",
     },
 ]
 
@@ -94,12 +109,7 @@ MARKETING_TITLE_KEYWORDS = [
     "仅限今日", "手慢无", "抢", "薅羊毛",
 ]
 
-# 内容源过滤 - 只保留这些公众号官方发布的文章
-OFFICIAL_SOURCES = {
-    "yicai": ["第一财经", "第一财经资讯", "第一财经YiMagazine", "第一财经陆家嘴"],
-    "jianzhu": ["建筑师的非建筑"],
-    "jiemian": ["界面新闻"],
-}
+# 不再需要单独的 OFFICIAL_SOURCES，已在 TARGET_ACCOUNTS 中定义
 
 
 # ============================================================
@@ -233,34 +243,128 @@ class WechatArticleSearcher:
     def search_all(self) -> dict:
         results = {}
         for acc in TARGET_ACCOUNTS:
-            self.logger.info(f"搜索 {acc['name']}...")
-            articles = self.search_account(acc["query"], MAX_ARTICLES_PER_ACCOUNT)
-            # 过滤：只保留今日和昨日文章，以及官方来源
-            filtered = self._filter_recent_and_official(articles, acc["id"])
+            self.logger.info(f"搜索 {acc['name']} ({acc['wechat_id']})...")
+            # 优先用官网抓取
+            articles = self._search_from_website(acc)
+            if not articles:
+                # 兜底：微信搜索 + source 过滤
+                articles = self.search_account(acc["query"], MAX_ARTICLES_PER_ACCOUNT)
+            # 过滤：只保留官方来源 + 今日/昨日文章
+            filtered = self._filter_recent_and_official(articles, acc)
             results[acc["id"]] = filtered
-            self.logger.info(f"  {acc['name']}: 保留 {len(filtered)} 篇 (过滤 {len(articles)-len(filtered)} 篇)")
+            self.logger.info(f"  {acc['name']}: 保留 {len(filtered)} 篇")
             if acc != TARGET_ACCOUNTS[-1]:
-                time.sleep(random.uniform(2, 5))
+                time.sleep(random.uniform(2, 4))
         return results
 
-    def _filter_recent_and_official(self, articles: list, account_id: str) -> list:
+    def _search_from_website(self, acc: dict) -> list:
+        """从官网直接抓取最新文章列表"""
+        website = acc.get("website", "")
+        if not website:
+            return []
+        articles = []
+        try:
+            session = requests.Session()
+            session.headers.update({
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                "Accept": "text/html,application/xhtml+xml",
+                "Accept-Language": "zh-CN,zh;q=0.9",
+            })
+            resp = session.get(website, timeout=15)
+            if resp.status_code != 200:
+                return []
+
+            now = datetime.now()
+            today_str = now.strftime("%Y-%m-%d")
+
+            if "yicai.com" in website:
+                articles = self._parse_yicai(resp.text, today_str)
+            elif "jiemian.com" in website:
+                articles = self._parse_jiemian(resp.text, today_str)
+            elif "163.com" in website:
+                articles = self._parse_163(resp.text, today_str)
+
+            self.logger.info(f"  官网抓取 {len(articles)} 篇")
+        except Exception as e:
+            self.logger.warning(f"  官网抓取失败: {e}")
+        return articles
+
+    def _parse_yicai(self, html: str, today: str) -> list:
+        """解析第一财经官网"""
+        articles = []
+        # 匹配新闻列表中的标题和链接
+        pattern = r'<a[^>]*href="(/news/\d+\.html)"[^>]*>(.*?)</a>'
+        seen = set()
+        for url, title in re.findall(pattern, html, re.DOTALL):
+            title = re.sub(r'<[^>]+>', '', title).strip()
+            if title and len(title) > 5 and title not in seen:
+                seen.add(title)
+                articles.append({
+                    "title": title,
+                    "url": f"https://www.yicai.com{url}",
+                    "summary": "",
+                    "datetime": f"{today} 12:00:00",
+                    "date_text": today.replace("-", "年").replace("-", "月") + "日",
+                    "source": "第一财经",
+                })
+        return articles[:MAX_ARTICLES_PER_ACCOUNT]
+
+    def _parse_jiemian(self, html: str, today: str) -> list:
+        """解析界面新闻官网"""
+        articles = []
+        pattern = r'<a[^>]*href="(/article/\d+\.html)"[^>]*>(.*?)</a>'
+        seen = set()
+        for url, title in re.findall(pattern, html, re.DOTALL):
+            title = re.sub(r'<[^>]+>', '', title).strip()
+            if title and len(title) > 5 and title not in seen:
+                seen.add(title)
+                articles.append({
+                    "title": title,
+                    "url": f"https://www.jiemian.com{url}",
+                    "summary": "",
+                    "datetime": f"{today} 12:00:00",
+                    "date_text": today.replace("-", "年").replace("-", "月") + "日",
+                    "source": "界面新闻",
+                })
+        return articles[:MAX_ARTICLES_PER_ACCOUNT]
+
+    def _parse_163(self, html: str, today: str) -> list:
+        """解析网易号（建筑师的非建筑）"""
+        articles = []
+        pattern = r'<a[^>]*href="(https://www\.163\.com/dy/article/[^"]+)"[^>]*>(.*?)</a>'
+        seen = set()
+        for url, title in re.findall(pattern, html, re.DOTALL):
+            title = re.sub(r'<[^>]+>', '', title).strip()
+            if title and len(title) > 5 and title not in seen:
+                seen.add(title)
+                articles.append({
+                    "title": title,
+                    "url": url,
+                    "summary": "",
+                    "datetime": f"{today} 12:00:00",
+                    "date_text": today.replace("-", "年").replace("-", "月") + "日",
+                    "source": "建筑师的非建筑",
+                })
+        return articles[:MAX_ARTICLES_PER_ACCOUNT]
+
+    def _filter_recent_and_official(self, articles: list, acc: dict) -> list:
         today = datetime.now().strftime("%Y-%m-%d")
         yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
-        official = OFFICIAL_SOURCES.get(account_id, [])
+        official_sources = acc.get("official_source", [acc["name"]])
 
         filtered = []
         for a in articles:
+            source = a.get("source", "")
+            # 精确匹配官方来源
+            is_official = any(s in source for s in official_sources)
+            if not is_official:
+                continue
+            # 日期检查
             dt = a.get("date_text", "").replace("年", "-").replace("月", "-").replace("日", "")
-            # 只保留今天和昨天的文章
-            if today not in dt and yesterday not in dt:
-                # 也检查 datetime 字段
-                dt2 = a.get("datetime", "")[:10]
-                if today not in dt2 and yesterday not in dt2:
-                    continue
-            # 优先官方来源，但也保留其他来源（因为搜索结果中官方文章可能 source 标注不同）
-            filtered.append(a)
+            dt2 = a.get("datetime", "")[:10]
+            if today in dt or today in dt2 or yesterday in dt or yesterday in dt2:
+                filtered.append(a)
 
-        # 按日期排序（新的在前）
         filtered.sort(key=lambda x: x.get("datetime", ""), reverse=True)
         return filtered[:MAX_ARTICLES_PER_ACCOUNT]
 
